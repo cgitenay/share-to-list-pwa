@@ -15,7 +15,7 @@ import {
 // carrefour-liste-extension/apps-script/Code.gs) - a completer une fois
 // deploye. Cette URL n'est pas secrete (l'acces est "Tous" mais le proxy
 // ne fait que relayer une lecture HTTP, sans ecrire nulle part).
-const PROXY_URL = "TODO_APPS_SCRIPT_PROXY_URL";
+const PROXY_URL = "https://script.google.com/macros/s/AKfycbzOm1tVlp9he6WG1TV-o6HBzl1kMUDPwClLuLRn7tusJ-Zfn6gMVz0xvGb6-gImmZaW/exec";
 
 export function recipesRef(groupId) {
   return collection(db, "groups", groupId, "recipes");

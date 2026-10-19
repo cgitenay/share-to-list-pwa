@@ -47,11 +47,12 @@ courses" qui recopie tous ses ingredients dans la liste partagee. Une
 recette peut aussi etre creee entierement a la main depuis "Mes recettes"
 -> "+ Nouvelle recette".
 
-**Mise en place obligatoire** : l'extraction depuis YouTube et les sites
-de recettes passe par un petit relais Google Apps Script (une page web ne
-peut pas lire le HTML d'un site externe directement - CORS - contrairement
-a l'extension qui a une permission d'hote). TikTok fonctionne sans ce
-relais (son oEmbed public autorise deja les appels cross-origin).
+**Mise en place obligatoire** : l'extraction depuis TikTok, YouTube et les
+sites de recettes passe par un petit relais Google Apps Script (une page
+web ne peut pas lire le HTML d'un site externe directement - CORS -
+contrairement a l'extension qui a une permission d'hote). TikTok s'en
+passait auparavant via son oEmbed public, mais celui-ci ne renvoie plus
+la legende depuis octobre 2026.
 
 1. https://script.google.com/ -> Nouveau projet -> colle le contenu de
    `carrefour-liste-extension/apps-script/Code.gs`.

@@ -98,8 +98,10 @@ async function fetchTikTokCaptionFromOEmbed(url) {
   }
 }
 
-// La page video embarque un JSON "__UNIVERSAL_DATA_FOR_REHYDRATION__" ou
-// la legende complete est dans webapp.video-detail.itemInfo.itemStruct.desc.
+// Vue depuis un navigateur, la page video embarque un JSON
+// "__UNIVERSAL_DATA_FOR_REHYDRATION__" (legende dans itemStruct.desc) ;
+// servie au proxy Apps Script (serveurs Google), elle ne l'a pas, mais
+// og:description contient la legende brute (verifie) - d'ou le repli.
 // Le proxy suit les redirections, donc les liens courts (vm.tiktok.com)
 // partages depuis l'appli Android fonctionnent aussi.
 async function fetchTikTokCaptionFromPage(url) {
