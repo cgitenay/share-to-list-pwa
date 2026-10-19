@@ -81,25 +81,49 @@ function suggestNameFromDoc(doc) {
   return null;
 }
 
-// TikTok expose son oEmbed publiquement (pas besoin de connexion, CORS
-// permissif par conception - fait pour etre appele depuis n'importe quel
-// site tiers) et la legende complete se trouve dans le champ "title".
-async function extractFromTikTok(url) {
+// TikTok expose son oEmbed publiquement (CORS permissif) et la legende
+// se trouvait historiquement dans le champ "title" - mais TikTok ne le
+// renvoie plus (constate en octobre 2026 : seulement un iframe player).
+// On le tente quand meme (gratuit, rapide), puis on se replie sur la page
+// de la video via le proxy, dont le JSON embarque contient la legende.
+async function fetchTikTokCaptionFromOEmbed(url) {
   const oembedUrl = "https://www.tiktok.com/oembed?url=" + encodeURIComponent(url.href);
-  let caption = null;
   try {
     const res = await fetch(oembedUrl);
-    if (res.ok) {
-      const data = await res.json();
-      caption = data.title || null;
-    }
+    if (!res.ok) return null; // ex. 400 sur les liens courts vm.tiktok.com
+    const data = await res.json();
+    return data.title || null;
   } catch (err) {
-    // Repli sur le proxy si le fetch direct echoue pour une raison ou
-    // une autre (reseau, changement de politique CORS cote TikTok...).
-    const body = await fetchViaProxy(oembedUrl);
-    const data = JSON.parse(body);
-    caption = data.title || null;
+    return null;
   }
+}
+
+// La page video embarque un JSON "__UNIVERSAL_DATA_FOR_REHYDRATION__" ou
+// la legende complete est dans webapp.video-detail.itemInfo.itemStruct.desc.
+// Le proxy suit les redirections, donc les liens courts (vm.tiktok.com)
+// partages depuis l'appli Android fonctionnent aussi.
+async function fetchTikTokCaptionFromPage(url) {
+  const html = await fetchViaProxy(url.href);
+  const doc = new DOMParser().parseFromString(html, "text/html");
+
+  const script = doc.getElementById("__UNIVERSAL_DATA_FOR_REHYDRATION__");
+  if (script) {
+    try {
+      const data = JSON.parse(script.textContent);
+      const item = data.__DEFAULT_SCOPE__["webapp.video-detail"].itemInfo.itemStruct;
+      if (item && item.desc) return item.desc;
+    } catch (err) {
+      // structure inattendue, on tente les balises meta ci-dessous
+    }
+  }
+
+  const meta = doc.querySelector('meta[property="og:description"], meta[name="description"]');
+  return meta && meta.content ? meta.content : null;
+}
+
+async function extractFromTikTok(url) {
+  let caption = await fetchTikTokCaptionFromOEmbed(url);
+  if (!caption) caption = await fetchTikTokCaptionFromPage(url);
   return {
     name: null,
     ingredients: caption ? extractIngredientsFromCaption(caption) : null,
