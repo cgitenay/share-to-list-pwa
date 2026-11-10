@@ -95,6 +95,25 @@
       button.danger {
         background: #d9534f;
       }
+      #search {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 12px;
+        padding: 10px;
+        font-size: 16px; /* >= 16px : evite le zoom automatique sur iOS */
+        border: 1px solid #ccc;
+        border-radius: 6px;
+      }
+      #search[hidden] {
+        display: none;
+      }
+      #search-empty {
+        margin-top: 12px;
+        font-size: 14px;
+        color: #777;
+        text-align: center;
+      }
     </style>
   </head>
   <body>
@@ -102,6 +121,14 @@
     <h1>Mes recettes</h1>
     <div id="status">Chargement...</div>
     <a class="new-recipe" href="recipe-form.html">+ Nouvelle recette</a>
+    <input
+      id="search"
+      type="search"
+      placeholder="Rechercher une recette ou un ingredient..."
+      autocomplete="off"
+      hidden
+    />
+    <div id="search-empty" hidden>Aucune recette ne correspond.</div>
     <ul id="recipe-list"></ul>
 
     <script type="module">
@@ -112,6 +139,32 @@
 
       const statusEl = document.getElementById("status");
       const listEl = document.getElementById("recipe-list");
+      const searchEl = document.getElementById("search");
+      const searchEmptyEl = document.getElementById("search-empty");
+
+      // Minuscules + suppression des accents : "creme" trouve "Crème".
+      function normalize(text) {
+        return String(text || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[̀-ͯ]/g, "");
+      }
+
+      // Filtre local (les recettes sont deja chargees) sur le nom et les
+      // ingredients ; chaque mot saisi doit apparaitre quelque part.
+      function applySearch() {
+        const words = normalize(searchEl.value).split(/\s+/).filter(Boolean);
+        const items = listEl.querySelectorAll("li");
+        let visible = 0;
+        items.forEach((li) => {
+          const match = words.every((w) => li.dataset.search.includes(w));
+          li.hidden = !match;
+          if (match) visible++;
+        });
+        searchEmptyEl.hidden = items.length === 0 || visible > 0;
+      }
+
+      searchEl.addEventListener("input", applySearch);
 
       async function refresh() {
         const user = auth.currentUser;
@@ -131,11 +184,16 @@
           listEl.innerHTML = "";
           if (recipes.length === 0) {
             statusEl.textContent = "Aucune recette enregistree pour l'instant.";
+            searchEl.hidden = true;
             return;
           }
           statusEl.textContent = "";
+          searchEl.hidden = false;
           recipes.forEach((recipe) => {
             const li = document.createElement("li");
+            li.dataset.search = normalize(
+              recipe.name + " " + (recipe.ingredients || []).join(" ")
+            );
 
             const nameEl = document.createElement("div");
             nameEl.className = "recipe-name";
@@ -195,7 +253,9 @@
                 li.remove();
                 if (!listEl.querySelector("li")) {
                   statusEl.textContent = "Aucune recette enregistree pour l'instant.";
+                  searchEl.hidden = true;
                 }
+                applySearch();
               } catch (err) {
                 statusEl.textContent = "Erreur : " + err.message;
                 deleteBtn.disabled = false;
@@ -205,6 +265,7 @@
 
             listEl.appendChild(li);
           });
+          applySearch(); // conserve le filtre saisi si la liste se recharge
         } catch (err) {
           statusEl.textContent = "Erreur : " + err.message;
         }
