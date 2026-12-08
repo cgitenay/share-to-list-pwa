@@ -135,59 +135,6 @@ function stripLeadingArticle(str) {
   return result;
 }
 
-// Adjectifs d'etat de preparation ("beurre fondu", "oignon emince",
-// "tomates pelees") : ca ne se vend pas ainsi en rayon, seul le nom brut
-// de l'ingredient est cherchable. On ne retire que des mots explicitement
-// listes (pas "le dernier mot" en general) pour ne pas casser des noms de
-// produits ou l'adjectif fait partie du produit (ex: "chocolat noir",
-// "beurre demi-sel").
-const PREP_ADJECTIVE_BASES = [
-  "fondu", "hache", "haché", "emince", "émincé", "rape", "râpé", "coupe", "coupé",
-  "tranche", "tranché", "pele", "pelé", "epluche", "épluché", "concasse", "concassé",
-  "ecrase", "écrasé", "moulu", "battu", "tamise", "tamisé", "ramolli", "clarifie", "clarifié",
-  "egoutte", "égoutté", "cuit", "lave", "lavé", "cisele", "ciselé", "effeuille", "effeuillé",
-  "equeute", "équeuté", "denoyaute", "dénoyauté", "desosse", "désossé", "reduit", "réduit",
-  "refroidi", "epepine", "épépiné", "blanchi", "mixe", "mixé", "melange", "mélangé", "petit",
-  "fouette", "fouetté", "grand",
-];
-
-// Formes irregulieres qui ne suivent pas le schema base+e?s? (ex: mou ->
-// molle, pas "moue" ; gros -> grosse, pas "grose" ; moyen -> moyenne avec
-// un n double, pas "moyene").
-const PREP_ADJECTIVE_IRREGULAR = [
-  "mou", "molle", "mous", "molles",
-  "gros", "grosse", "grosses",
-  "moyen", "moyenne", "moyens", "moyennes",
-];
-
-// Adverbes de preparation courants ("finement", "fraichement"...). Liste
-// explicite plutot qu'une regle generale sur la terminaison "-ment" : des
-// noms d'ingredients (piment, froment, aliment) se terminent aussi ainsi.
-const PREP_ADVERBS = [
-  "finement", "grossierement", "grossièrement", "delicatement", "délicatement",
-  "rapidement", "legerement", "légèrement", "fraichement", "fraîchement",
-  "soigneusement", "doucement", "genereusement", "généreusement", "uniformement",
-  "uniformément",
-];
-
-const PREP_ADJECTIVE_SET = new Set(
-  PREP_ADJECTIVE_BASES
-    .flatMap((w) => [w, w + "e", w + "s", w + "es"])
-    .concat(PREP_ADJECTIVE_IRREGULAR)
-    .concat(PREP_ADVERBS)
-);
-
-// Filtre mot par mot plutot qu'un retrait en fin de phrase seulement :
-// l'adjectif n'est pas toujours le dernier mot (ex: "beurre mou
-// demi-sel", ou "demi-sel" est un vrai descripteur produit qui doit
-// rester apres "mou").
-function stripPrepAdjective(name) {
-  const tokens = name.trim().split(/\s+/);
-  const filtered = tokens.filter((tok) => !PREP_ADJECTIVE_SET.has(tok.toLowerCase()));
-  const result = filtered.join(" ").trim();
-  return result || name.trim();
-}
-
 function parseUnitAmount(numStr) {
   return parseFloat(numStr.replace(",", "."));
 }
@@ -225,7 +172,7 @@ function stripParentheses(str) {
 // Pipeline complet de nettoyage d'un nom d'ingredient brut, applique de
 // facon identique dans toutes les branches de parseListLine.
 function finalizeName(raw) {
-  return stripEmoji(stripParentheses(stripTrailingNote(stripPrepAdjective(stripLeadingArticle(raw)))));
+  return stripEmoji(stripParentheses(stripTrailingNote(stripLeadingArticle(raw))));
 }
 
 // "2x lait demi-ecreme" -> quantite explicite fixee par l'utilisateur.
