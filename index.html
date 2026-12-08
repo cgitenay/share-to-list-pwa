@@ -88,6 +88,9 @@
         word-break: break-word;
         touch-action: pan-y;
       }
+      button.danger {
+        background: #d9534f;
+      }
       .delete-btn {
         background: none;
         border: none;
@@ -184,6 +187,7 @@
       <h2>Ma liste actuelle</h2>
       <button id="refresh-list" class="secondary">Actualiser</button>
       <ul id="current-list"></ul>
+      <button id="clear-list" class="danger">Tout supprimer (recettes et ingredients)</button>
     </section>
 
     <section>
@@ -313,6 +317,7 @@
       const listRecipesSectionEl = document.getElementById("list-recipes-section");
       const listRecipesEl = document.getElementById("list-recipes");
       const refreshListBtn = document.getElementById("refresh-list");
+      const clearListBtn = document.getElementById("clear-list");
       const newItemInput = document.getElementById("new-item");
       const addItemBtn = document.getElementById("add-item");
 
@@ -476,6 +481,33 @@
       }
 
       refreshListBtn.addEventListener("click", refreshCurrentList);
+
+      // Supprime toute la liste en attente du groupe : articles, liens de
+      // recette et ingredients venant de "Mes recettes" (la section
+      // "Recettes de cette liste" se vide avec eux). Les recettes
+      // enregistrees dans "Mes recettes" ne sont pas touchees.
+      clearListBtn.addEventListener("click", async () => {
+        const groupId = getActiveGroupId();
+        if (!auth.currentUser || !groupId) {
+          statusEl.textContent = "Connecte-toi et choisis un groupe d'abord.";
+          return;
+        }
+        if (!confirm("Supprimer toute la liste (recettes et ingredients) ?")) return;
+        clearListBtn.disabled = true;
+        statusEl.textContent = "Suppression...";
+        try {
+          const snap = await getDocs(
+            query(shoppingItemsRef(groupId), where("status", "==", "pending"))
+          );
+          await Promise.all(snap.docs.map((d) => deleteSharedItem(groupId, d.id)));
+          statusEl.textContent = snap.size + " element(s) supprime(s).";
+        } catch (err) {
+          statusEl.textContent = "Erreur : " + err.message;
+        } finally {
+          clearListBtn.disabled = false;
+          refreshCurrentList();
+        }
+      });
 
       addItemBtn.addEventListener("click", async () => {
         const groupId = getActiveGroupId();
